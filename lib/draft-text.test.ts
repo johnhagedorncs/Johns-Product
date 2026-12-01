@@ -19,3 +19,18 @@ describeSchool("shared-school claims", () => {
     expectSchool(cleaned).toContain("Best,\nJohn");
   });
 });
+
+import { genericGradDegree } from "@/lib/draft-text";
+
+describeSchool("grad degree wording", () => {
+  itSchool("replaces the named master's program with 'a master's student'", () => {
+    const want = "I'm a recent Computer Engineering grad from UC Santa Barbara and am now a master's student there.";
+    expectSchool(
+      genericGradDegree("I'm a recent Computer Engineering grad from UC Santa Barbara and am now getting my M.S. in Technology Management there.")
+    ).toBe(want);
+    expectSchool(
+      genericGradDegree("I'm a recent Computer Engineering grad from UC Santa Barbara and am now pursuing a Master of Technology Management (MTM) there.")
+    ).toBe(want);
+    expectSchool(genericGradDegree(want)).toBe(want);
+  });
+});

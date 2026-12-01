@@ -38,3 +38,12 @@ export function stripSchoolClaims(text: string): string {
     .join("\n")
     .replace(/\n{3,}/g, "\n\n");
 }
+
+/** "getting my M.S. in Technology Management" / "pursuing a Master of Technology Management (MTM)" etc. */
+const GRAD_DEGREE =
+  /\b(?:am\s+)?(?:now\s+)?(?:getting|pursuing|earning|completing|working (?:on|toward|towards))\s+(?:my|an?|the)\s+(?:M\.?S\.?|M\.?A\.?|M\.?Eng\.?|MBA|MTM|master(?:'|’)?s|masters|Master of [A-Z][\w&\s]*?)(?:\s+degree)?(?:\s+(?:in|of)\s+[A-Z][\w&\s]*?)?(?:\s*\([A-Z]{2,6}\))?(?=\s+(?:there|at|from|program)\b|[.,;!])/g;
+
+/** Says "a master's student" instead of naming the program the resume lists. */
+export function genericGradDegree(text: string): string {
+  return text.replace(GRAD_DEGREE, (match) => (/^am\b/i.test(match) ? "am now a master's student" : "now a master's student"));
+}

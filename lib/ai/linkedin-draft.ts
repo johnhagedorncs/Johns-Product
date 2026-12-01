@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { parseStructuredResponse } from "@/lib/ai/client";
-import { clampConnectionNote, sharedSchools, stripSchoolClaims } from "@/lib/draft-text";
+import { clampConnectionNote, genericGradDegree, sharedSchools, stripSchoolClaims } from "@/lib/draft-text";
 import type { Job } from "@/lib/types";
 import type { Profile } from "@/lib/profile";
 
@@ -41,7 +41,7 @@ ${pastedProfile.slice(0, 4000)}
 
 const MESSAGE_TEMPLATE = `Hi {their first name},
 
-I hope your week is going well! My name is {your full name}. I'm a recent {your undergrad} grad from {your school} and am now getting my {your grad program} there. I saw that you're also a {school nickname, e.g. Gaucho} and wanted to reach out.
+I hope your week is going well! My name is {your full name}. I'm a recent {your undergrad} grad from {your school} and am now a master's student there. I saw that you're also a {school nickname, e.g. Gaucho} and wanted to reach out.
 
 I noticed that you {one specific arc from their profile — e.g. went from frontend engineering to product and now lead engineering programs}, which is the mix of technical + business work I'm hoping to build a career around. I'm looking for {target roles} in {your target city} after I graduate, and {company}'s {city/office if known} is one of my top choices!
 
@@ -105,12 +105,12 @@ Return:
 - subject: a short, specific email subject line (under 70 characters), e.g. "UCSB grad interested in {company}'s {team}". No clickbait.
 - sharedHook: the single strongest real overlap (same school, past employer, group, team, or tech) — "" if none. Never invent one.
 - rankReason: one line on why this person is worth a note for this role.
-- connectionNote: the email they will send, following this structure (personalize every bracket; skip school paragraphs if there is no real shared school). Sign it with the candidate's own name from the resume, never anyone else's. If the candidate is an experienced professional rather than a student, replace the student intro with their current role and field (from the resume) and drop "after I graduate". Use plain text with line breaks between paragraphs. No "pick your brain", no referral ask yet. At most 4000 characters.
+- connectionNote: the email they will send, following this structure (personalize every bracket; skip school paragraphs if there is no real shared school). Sign it with the candidate's own name from the resume, never anyone else's. If the candidate is in a graduate program, call it "a master's student" (or "a PhD student") without naming the degree or program (no "M.S.", "MTM", "Master of …"). If the candidate is an experienced professional rather than a student, replace the student intro with their current role and field (from the resume) and drop "after I graduate". Use plain text with line breaks between paragraphs. No "pick your brain", no referral ask yet. At most 4000 characters.
 
 Template to follow:
 ${MESSAGE_TEMPLATE}`,
   });
-  const note = shared.length > 0 ? parsed.connectionNote : stripSchoolClaims(parsed.connectionNote);
+  const note = genericGradDegree(shared.length > 0 ? parsed.connectionNote : stripSchoolClaims(parsed.connectionNote));
   const hook = shared.length > 0 || !/school|universit|college|gaucho|alum|ucsb/i.test(parsed.sharedHook) ? parsed.sharedHook : "";
   return {
     ...parsed,
