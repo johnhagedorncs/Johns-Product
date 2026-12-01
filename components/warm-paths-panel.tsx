@@ -101,7 +101,7 @@ export function WarmPathsPanel({ job, seeker }: { job: Job; seeker: SeekerPrefs 
               <p className="text-sm font-medium">{path.label}</p>
               <p className="text-xs text-muted-foreground">{path.why}</p>
               {path.unverified ? (
-                <p className="text-xs text-warning">Not verified. The search may come back empty.</p>
+                <p className="text-xs text-muted-foreground">Not confirmed by web search, but the LinkedIn search is filtered to them.</p>
               ) : null}
               <a
                 href={path.url}

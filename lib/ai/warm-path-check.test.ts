@@ -87,13 +87,14 @@ describe("warmPathsThatHit", () => {
     expect(profileSlug("https://www.linkedin.com/company/deloitte")).toBeNull();
   });
 
-  it("hides ties when the model returns nothing, and caches the answer", async () => {
+  it("keeps an unproven school flagged, hides other unproven ties, and caches the answer", async () => {
     parse.mockResolvedValue({ output_parsed: null });
     const { warmPathsThatHit } = await import("@/lib/ai/warm-path-check");
     const item = path("school:blank", "UCSB", "school");
-    await expect(warmPathsThatHit([item])).resolves.toEqual([]);
-    await warmPathsThatHit([item]);
-    expect(parse).toHaveBeenCalledTimes(2);
+    const group = path("group:blank", "ZBT", "group");
+    await expect(warmPathsThatHit([item, group])).resolves.toEqual([{ ...item, unverified: true }]);
+    await warmPathsThatHit([item, group]);
+    expect(parse).toHaveBeenCalledTimes(4);
     await expect(warmPathsThatHit([])).resolves.toEqual([]);
   });
 });

@@ -114,8 +114,12 @@ export async function warmPathsThatHit(paths: WarmPath[]): Promise<WarmPath[]> {
     })
   );
 
-  // A tie whose search failed shows flagged; one that was checked shows only with proof.
+  // School paths always show: a web search missing an alum doesn't mean there
+  // isn't one (LinkedIn snippets rarely list education), and the LinkedIn
+  // search link is filtered either way. Group and past-employer ties are
+  // niche, so those still show only with proof. Anything unproven is flagged.
+  const proven = (path: WarmPath) => memory.get(cacheKey(path)) === true;
   return paths
-    .filter((path) => !NEEDS_PROOF.has(path.kind) || failed.has(path.id) || memory.get(cacheKey(path)) === true)
-    .map((path) => (failed.has(path.id) ? { ...path, unverified: true } : path));
+    .filter((path) => !NEEDS_PROOF.has(path.kind) || path.kind === "school" || failed.has(path.id) || proven(path))
+    .map((path) => (NEEDS_PROOF.has(path.kind) && !proven(path) ? { ...path, unverified: true } : path));
 }
