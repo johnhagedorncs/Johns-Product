@@ -35,6 +35,35 @@ const REQUEST_SIZE = 6;
 
 type View = "todo" | "applied" | "hidden";
 
+/** Filters and scroll position, so Back from a role returns to the inbox as you left it. */
+const UI_KEY = "warm-apply-inbox-ui";
+
+type InboxUi = {
+  sort: JobSort;
+  minFit: "0" | "3" | "4";
+  source: SourceFilter;
+  view: View;
+  query: string;
+  scrollY: number;
+};
+
+function readUi(): Partial<InboxUi> {
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(UI_KEY) ?? "{}") as unknown;
+    return parsed && typeof parsed === "object" ? (parsed as Partial<InboxUi>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveUi(update: Partial<InboxUi>) {
+  try {
+    sessionStorage.setItem(UI_KEY, JSON.stringify({ ...readUi(), ...update }));
+  } catch {
+    // Private mode or storage blocked: the inbox still works, it just won't remember.
+  }
+}
+
 function Pills<T extends string>({
   label,
   value,
@@ -164,6 +193,12 @@ export function InboxBoard() {
   useEffect(() => {
     setPrefs(currentSeeker());
     setStatuses(readJobStatuses());
+    const ui = readUi();
+    if (ui.sort) setSort(ui.sort);
+    if (ui.minFit) setMinFit(ui.minFit);
+    if (ui.source) setSource(ui.source);
+    if (ui.view) setView(ui.view);
+    if (typeof ui.query === "string") setQuery(ui.query);
     const saved = readInbox();
     if (saved) {
       inboxRef.current = saved;
@@ -171,6 +206,28 @@ export function InboxBoard() {
       setNewIds(new Set(saved.newIds));
     }
     setLoaded(true);
+    // The list renders from browser storage after this effect, so the browser's
+    // own scroll restore lands too early. Put the page back once it has drawn.
+    if (ui.scrollY && saved) {
+      requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, ui.scrollY ?? 0)));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (loaded) saveUi({ sort, minFit, source, view, query });
+  }, [loaded, sort, minFit, source, view, query]);
+
+  useEffect(() => {
+    let frame = 0;
+    function onScroll() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => saveUi({ scrollY: window.scrollY }));
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   useEffect(() => {

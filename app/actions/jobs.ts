@@ -58,8 +58,11 @@ export async function enrichJobs(
           description: fetched.description || job.description,
           applicants: fetched.applicants ?? job.applicants,
         };
-      } catch {
-        error = "Could not load the posting text — scored from the title.";
+      } catch (err) {
+        console.error(`[job-detail] ${job.jobUrl}: ${err instanceof Error ? err.message : String(err)}`);
+        // Only a missing description changes the score; a failed applicant-count
+        // refresh on a LinkedIn role that already has its text is not worth a warning.
+        if (!job.description) error = "Could not load the posting text — scored from the title.";
       }
     }
     const rules = ruleFit(job, context);

@@ -103,12 +103,33 @@ async function postingFor(url: string, fetchImpl: FetchLike): Promise<Posting | 
   return postingFromHtml(await fetchText(url, fetchImpl));
 }
 
+/**
+ * Many Greenhouse boards link to the company's own careers site
+ * (hudsonrivertrading.com/careers/job/?gh_jid=…). That page is often
+ * JavaScript-only or blocks servers, so read the posting from Greenhouse's
+ * API using the watch list's board slug instead.
+ */
+export function boardUrlFor(job: Pick<Job, "jobUrl" | "company" | "source">): string {
+  if (job.source !== "greenhouse") return job.jobUrl;
+  let parsed: URL;
+  try {
+    parsed = new URL(job.jobUrl);
+  } catch {
+    return job.jobUrl;
+  }
+  if (parsed.hostname.includes("greenhouse.io")) return job.jobUrl;
+  const id = parsed.searchParams.get("gh_jid");
+  const slug = watchEntry(job.company)?.slug;
+  return id && slug ? `https://boards.greenhouse.io/${slug}/jobs/${id}` : job.jobUrl;
+}
+
 /** Description (and LinkedIn applicant count) for a role found without one. */
 export async function fetchJobDetail(
-  job: Pick<Job, "jobUrl">,
+  job: Pick<Job, "jobUrl"> & Partial<Pick<Job, "company" | "source">>,
   fetchImpl: FetchLike = fetch
 ): Promise<{ description: string; applicants?: string }> {
-  const posting = await postingFor(job.jobUrl, fetchImpl);
+  const url = boardUrlFor({ jobUrl: job.jobUrl, company: job.company ?? "", source: job.source });
+  const posting = await postingFor(url, fetchImpl);
   return {
     description: posting?.description ?? "",
     applicants: posting?.applicants || undefined,

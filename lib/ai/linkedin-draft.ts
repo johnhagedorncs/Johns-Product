@@ -2,9 +2,10 @@ import "server-only";
 
 import { z } from "zod";
 import { parseStructuredResponse } from "@/lib/ai/client";
-import { clampConnectionNote } from "@/lib/draft-text";
+import { clampConnectionNote, sharedSchools, stripSchoolClaims } from "@/lib/draft-text";
 import type { Job } from "@/lib/types";
 import type { Profile } from "@/lib/profile";
+
 
 export const LinkedInDraftSchema = z.object({
   personName: z.string(),
@@ -60,6 +61,11 @@ export async function draftFromLinkedInPaste(
   pastedProfile: string,
   recipient: DraftRecipient
 ): Promise<LinkedInDraft> {
+  const shared = sharedSchools(resumeText, `${pastedProfile}\n${recipient.title}`);
+  const schoolRule =
+    shared.length > 0
+      ? `Shared school confirmed from their profile: ${shared.join(", ")}. You may mention it.`
+      : `Nothing we know about the recipient shows they attended the candidate's school. Do NOT say or imply they went there (no "also a Gaucho", "fellow alum", "saw you're also a…"). Leave that sentence out entirely and open with why you're reaching out about their team.`;
   const parsed = await parseStructuredResponse({
     modelTier: "smart",
     schema: LinkedInDraftSchema,
@@ -91,6 +97,8 @@ Pasted LinkedIn profile:
 ${pastedProfile.slice(0, 8000)}
 """
 
+School rule: ${schoolRule}
+
 Return:
 - personName: the recipient's name above.
 - linkedinUrl: their linkedin.com/in URL if it appears in the paste, else "".
@@ -102,11 +110,14 @@ Return:
 Template to follow:
 ${MESSAGE_TEMPLATE}`,
   });
+  const note = shared.length > 0 ? parsed.connectionNote : stripSchoolClaims(parsed.connectionNote);
+  const hook = shared.length > 0 || !/school|universit|college|gaucho|alum|ucsb/i.test(parsed.sharedHook) ? parsed.sharedHook : "";
   return {
     ...parsed,
+    sharedHook: hook,
     personName: recipient.name || parsed.personName,
     linkedinUrl: recipient.linkedinUrl || parsed.linkedinUrl,
     email: recipient.email,
-    connectionNote: clampConnectionNote(parsed.connectionNote),
+    connectionNote: clampConnectionNote(note),
   };
 }

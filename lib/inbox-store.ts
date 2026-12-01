@@ -13,7 +13,8 @@ export const SEEN_KEY = "warm-apply-seen";
 export const JOB_STATUS_KEY = "warm-apply-job-status";
 export const AI_FIT_KEY = "warm-apply-ai-fits";
 
-const MAX_DESCRIPTIONS = 200;
+/** One per scanned role (the scan keeps up to 300), so opening any role has its text. */
+const MAX_DESCRIPTIONS = 300;
 const MAX_DESCRIPTION_CHARS = 8000;
 const MAX_SEEN = 3000;
 const MAX_AI_FITS = 600;
@@ -124,7 +125,8 @@ export function saveDescriptions(update: Record<string, string>, store = browser
   }
   let next = trim(merged, MAX_DESCRIPTIONS);
   while (!write(DESCRIPTIONS_KEY, next, store) && Object.keys(next).length > 0) {
-    next = trim(next, Math.floor(Object.keys(next).length / 2));
+    // Storage full: drop the oldest ~15% and try again, not half at once.
+    next = trim(next, Math.floor(Object.keys(next).length * 0.85));
   }
 }
 

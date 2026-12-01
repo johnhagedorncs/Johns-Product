@@ -69,14 +69,14 @@ describe("inbox store", () => {
   });
 
   it("caps stored descriptions and keeps the newest", () => {
-    saveDescriptions(Object.fromEntries(Array.from({ length: 205 }, (_, i) => [`j${i}`, "x".repeat(9000)])));
+    saveDescriptions(Object.fromEntries(Array.from({ length: 305 }, (_, i) => [`j${i}`, "x".repeat(9000)])));
     const stored = JSON.parse(localStorage.getItem(DESCRIPTIONS_KEY) ?? "{}");
-    expect(Object.keys(stored)).toHaveLength(200);
-    expect(stored.j204).toHaveLength(8000);
+    expect(Object.keys(stored)).toHaveLength(300);
+    expect(stored.j304).toHaveLength(8000);
     expect(stored.j0).toBeUndefined();
   });
 
-  it("halves the description cache when storage is full", () => {
+  it("trims the description cache when storage is full", () => {
     const full = {
       getItem: (key: string) => (key === DESCRIPTIONS_KEY ? JSON.stringify({ old: "x" }) : null),
       setItem: (_key: string, value: string) => {
